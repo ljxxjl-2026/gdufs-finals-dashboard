@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f2ea">
+  <title>个人学习面板</title>
+  <link rel="stylesheet" href="./dashboard.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand"><span id="display-name">我的</span>学习面板</div>
+      <nav aria-label="模块导航">
+        <button data-view="all" aria-current="page">今日</button>
+        <button data-view="finals">复习</button>
+        <button data-view="edge">EdgeLab</button>
+        <button data-view="quant">量化</button>
+        <button data-view="archive">归档</button>
+      </nav>
+      <button id="manage" aria-haspopup="dialog">管理模块</button>
+    </div>
+  </header>
+  <main data-route="all">
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="date" id="today">北京时间</p>
+        <h1 id="view-title">今日面板</h1>
+        <p id="subtitle">期末复习、每日情报和量化训练。</p>
+      </div>
+      <div class="cover"><img src="./assets/daily-0.webp" alt="" fetchpriority="high"></div>
+    </div>
+    <div id="modules" data-single="false" aria-busy="true">
+      <section id="finals" class="module" aria-labelledby="heading-finals"><div class="module-head"><h2 id="heading-finals">期末三课</h2></div></section>
+      <section id="edge" class="module" aria-labelledby="heading-edge"><div class="module-head"><h2 id="heading-edge">EdgeLab</h2></div></section>
+      <section id="quant" class="module" aria-labelledby="heading-quant"><div class="module-head"><h2 id="heading-quant">Quant 90</h2></div></section>
+    </div>
+    <section id="archive" class="module" aria-label="已归档模块" hidden><div id="archives"></div></section>
+    <p class="notice" id="notice" role="status">正在加载今日内容…</p>
+    <section id="todo" class="module todo-paper" aria-labelledby="todo-heading" aria-busy="true">
+      <span class="todo-hanger" aria-hidden="true"><span></span></span>
+      <div class="module-head todo-head">
+        <h2 id="todo-heading" tabindex="-1">今日待办</h2>
+        <span id="todo-count" class="meta"></span>
+      </div>
+      <ul id="todo-list" class="todo-list" hidden></ul>
+      <p id="todo-empty" class="meta">正在加载待办…</p>
+    </section>
+    <section id="todo-history" class="module todo-paper" aria-labelledby="todo-history-heading" hidden>
+      <span class="todo-hanger" aria-hidden="true"><span></span></span>
+      <div class="module-head todo-head">
+        <h2 id="todo-history-heading">历史待办</h2>
+        <span id="todo-history-count" class="meta"></span>
+      </div>
+      <ul id="todo-history-list" class="todo-list"></ul>
+    </section>
+    <div id="extras" class="extras">
+      <section class="module history" aria-labelledby="history-heading">
+        <div class="module-head">
+          <h2 id="history-heading">历史上的今天</h2>
+          <span id="history-date" class="meta"></span>
+        </div>
+        <p id="history-status" class="meta" role="status">正在查找今天的历史事件…</p>
+        <ol id="history-events" class="history-events" hidden></ol>
+        <div class="history-sources">
+          <a id="history-source" href="https://zh.wikipedia.org/" target="_blank" rel="noopener noreferrer">中文维基百科</a>
+          <a id="history-license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" target="_blank" rel="noopener noreferrer" hidden>CC BY-SA 4.0</a>
+        </div>
+      </section>
+      <section class="module shortcuts" aria-labelledby="shortcuts-heading">
+        <div class="module-head"><h2 id="shortcuts-heading">网站快捷入口</h2></div>
+        <div class="shortcut-list">
+          <a class="site-link site-link-bili" href="https://www.bilibili.com/" target="_blank" rel="noopener noreferrer">
+            <span class="shortcut-icon"><img src="./assets/shortcut-bilibili.png" alt="" width="28" height="28"></span>
+            <span class="shortcut-name">哔哩哔哩</span>
+          </a>
+          <a class="site-link site-link-youtube" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">
+            <span class="shortcut-icon"><img src="./assets/shortcut-youtube.png" alt="" width="28" height="28"></span>
+            <span class="shortcut-name">YouTube</span>
+          </a>
+          <a id="github-shortcut" class="site-link site-link-github" href="https://github.com/" target="_blank" rel="noopener noreferrer">
+            <span class="shortcut-icon"><img src="./assets/shortcut-github.png" alt="" width="28" height="28"></span>
+            <span class="shortcut-name">GitHub</span>
+          </a>
+          <a class="site-link site-link-kaggle" href="https://www.kaggle.com/" target="_blank" rel="noopener noreferrer">
+            <span class="shortcut-icon"><img src="./assets/shortcut-kaggle.png" alt="" width="28" height="28"></span>
+            <span class="shortcut-name">Kaggle</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">管理模块</h2>
+    <p class="meta">排序、名称和进度保存在本浏览器。已归档模块可在归档中查看或恢复。</p>
+    <form id="name-form"><label for="profile-name">显示名称</label> <input id="profile-name" maxlength="30" placeholder="我的" autocomplete="off"> <label for="github-name">GitHub 用户名（选填）</label> <input id="github-name" maxlength="39" pattern="[A-Za-z0-9](?:[A-Za-z0-9\-]{0,37}[A-Za-z0-9])?" placeholder="octocat" autocomplete="off"> <button type="submit">保存名称</button></form><div id="controls"></div>
+    <form method="dialog"><button class="primary">完成</button></form>
+  </dialog>
+  <dialog id="quant-article" aria-labelledby="quant-article-title">
+    <div class="article-head"><h2 id="quant-article-title">量化课程</h2><form method="dialog"><button>关闭</button></form></div>
+    <div class="article-scroll" id="quant-article-body"></div>
+  </dialog>
+  <script type="module" src="./client.js"></script>
+</body>
+</html>
