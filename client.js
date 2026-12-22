@@ -1,7 +1,8 @@
+import {studyModules,xigRecords,xigIndex,xigDay,xigDate,finRows,finChecks,finDate,finDayDone,toggleFinDay,finTodayIndex,transRows,transChecks,transDate,transDayDone,toggleTransDay,transTodayIndex} from './study-plan.js';
 import { api } from './storage.js';
 import {lessonSlots,getTodayTodos,getPastDueTodos} from './todos.js';
-const q=s=>document.querySelector(s), mods=['finals','edge','quant'], labels={all:'今日面板',finals:'期末三课',edge:'EdgeLab',quant:'Quant 90',archive:'归档'};
-const descriptions={all:'期末复习、每日情报和量化训练。',finals:'按日期查看课程简介与往期记录。',edge:'回顾已打包的中文简报摘要。',quant:'从最近的学习位置继续。',archive:'归档只影响面板，旧内容仍可阅读和恢复。'};
+const q=s=>document.querySelector(s), mods=studyModules, labels={all:'今日面板',finals:'期末三课',edge:'EdgeLab',quant:'Quant 90',xigai:'习概论述题',fineng:'金融英语',trans:'笔译复习',archive:'归档'};
+const descriptions={all:'期末复习、每日情报和量化训练。',finals:'按日期查看课程简介与往期记录。',edge:'回顾已打包的中文简报摘要。',quant:'从最近的学习位置继续。',xigai:'背诵提纲与打卡记录。',fineng:'四单元词汇、阅读与开放题。',trans:'概念选择题与双向翻译练习。',archive:'归档只影响面板，旧内容仍可阅读和恢复。'};
 let route='all', archiveView=null, state={records:{},preferences:{order:mods,hidden:[],archived:[],completed:[]},can_save:false}, busy=false;
 const mainNotice=q('#notice'), zones=q('#modules');
 const dateKey=new Intl.DateTimeFormat('fr-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -114,7 +115,7 @@ function makeTodoRow({item,id,field,label,done,date},pastDue=false){
   input.checked=done;
   input.disabled=!state.can_save;
   input.onchange=async()=>{
-    if(!(field==='completed'?await saveQuant(id):await change(p=>toggleCompletion(p,field,id))))input.checked=done;
+    if(!(field==='completed'?await saveQuant(id):await change(p=>field==='fineng_day'?toggleFinDay(p,Number(id.slice(8))):field==='trans_day'?toggleTransDay(p,Number(id.slice(10))):toggleCompletion(p,field,id))))input.checked=done;
   };
   details.htmlFor=input.id;
   details.append(E('span',item.title));
@@ -127,7 +128,10 @@ function makeTodoRow({item,id,field,label,done,date},pastDue=false){
   }
   details.append(context);
   row.append(input,details);
-  if(item.source)row.append(conversationLink(item));
+  if(field==='fineng_day')row.append(moduleLink('查看金融英语','fineng'));
+  else if(field==='trans_day')row.append(moduleLink('查看笔译','trans'));
+  else if(field==='xigai_practiced')row.append(moduleLink('查看背诵','xigai'));
+  else if(item.source)row.append(conversationLink(item));
   else if(item.id?.startsWith('quant-day-'))row.append(B('阅读本课',()=>openQuantArticle(item.id)));
   return row;
 }
@@ -152,7 +156,7 @@ function renderTodos(){
     destination.focus({preventScroll:true});
   }
 }
-const previewLabels={finals:'查看课程',edge:'查看简报',quant:'查看进度'};
+const previewLabels={finals:'查看课程',edge:'查看简报',quant:'查看进度',xigai:'查看打卡',fineng:'查看复习计划',trans:'查看笔译计划'};
 let previewKey=null, previewByClick=false;
 function setPreview(key,byClick=false){
   previewKey=key;
@@ -195,6 +199,10 @@ document.addEventListener('keydown',event=>{
   }
 });
 function renderPreviewEntries(key,pane,list){
+  if(key==='trans'){pane.append(E('p',transRows[transTodayIndex(today)][0]),moduleLink('打开笔译复习','trans'));return;}
+  if(key==='fineng'){pane.append(E('p',finRows[finTodayIndex(today)][0]),moduleLink('打开金融英语复习','fineng'));return;}
+  if(key==='xigai'){pane.append(E('p',xigDay(today)[0]),moduleLink('打开习概记录','xigai'));return;}
+
   if(key==='finals'){
     const lessons=todayLessons();
     for(const item of lessons)pane.append(renderEntry(item,key));
@@ -237,6 +245,9 @@ function renderCompactZone(key,zone,head,list){
   }
   if(key==='edge')status.textContent=list.length?'最近一期 · '+list[0].date:'等待简报更新';
   if(key==='quant')status.textContent=nextQuantLesson()?.title||(list.length?'现有课程已完成':'等待课程更新');
+  if(key==='xigai')status.textContent='背诵打卡 '+(state.preferences.xigai_practiced||[]).length+' / '+xigRecords.length;
+  if(key==='fineng')status.textContent='78 项示例重点词汇 · '+(state.preferences.fineng_checks||[]).length+' / 24';
+  if(key==='trans')status.textContent='概念选择 · 双向翻译 · '+(state.preferences.trans_checks||[]).length+' / 24';
   const trigger=B(previewLabels[key],()=>{
     if(previewKey===key&&previewByClick)closePreview();
     else setPreview(key,true);
@@ -285,6 +296,9 @@ function renderZone(key,zone){
     head.append(subjects);
   }
   zone.replaceChildren(head);
+  if(key==='xigai'){xigRender(zone);return;}
+  if(key==='fineng'){finRender(zone);return;}
+  if(key==='trans'){transRender(zone);return;}
   let lastDate='';
   for(const rec of list){
     if(rec.date&&lastDate!==rec.date){
@@ -297,7 +311,7 @@ function renderZone(key,zone){
   }
   if(!list.length)zone.append(E('p','暂时没有内容。'));
 }
-function go(n){closePreview();route=n;archiveView=null;render();window.scrollTo(0,0)}
+function go(n){closePreview();history.replaceState(null,'',location.pathname+location.search+(['xigai','fineng','trans'].includes(n)?'#'+n:''));route=n;archiveView=null;render();window.scrollTo(0,0)}
 function render(){
  const p=state.preferences;q('main').dataset.route=route;q('#extras').hidden=route!=='all';q('#todo').hidden=route!=='all';if(route==='all')renderTodos();else q('#todo-history').hidden=true;q('#view-title').textContent=labels[route];q('#subtitle').textContent=descriptions[route];
  for(const k of p.order){const z=q('#'+k);zones.append(z);z.hidden=route==='all'?(p.hidden.includes(k)||p.archived.includes(k)):!(route===k||route==='archive'&&archiveView===k);if(!z.hidden)renderZone(k,z)}
@@ -412,6 +426,7 @@ async function loadHistory(){
   if(requestedDay===today)status.textContent='暂时无法载入历史事件，可前往维基百科查看。';
 }
 load().then(()=>{
+ const target=location.hash.slice(1);if(['xigai','fineng','trans'].includes(target)&&!state.preferences.archived.includes(target))go(target);
  const requested=new URLSearchParams(window.location.search).get('lesson');
  if(/^quant-day-\d{2}$/.test(requested||''))void openQuantArticle(requested);
 });
@@ -426,3 +441,67 @@ function nextMidnight(){
   setTimeout(()=>{load();nextMidnight()},dayMs-timeInBeijingDay);
 }
 nextMidnight();
+
+function xigRender(zone){
+  const current=xigIndex(today), completed=state.preferences.xigai_practiced||[];
+  const intro=E('p','使用自己的教材准备背诵卡和自测；这里只记主题和背诵打卡。自测不是打卡条件。建议论述训练 550–650 字。');
+  const panel=E('article');panel.className='xig-practice';
+  const sessionTitle=today>xigDate(9)?'首轮结束 · 可补记打卡':'今日主题 · 第 '+(current+1)+' / 10 天';
+  panel.append(E('p',sessionTitle),E('h3',xigDay(today)[0]),intro,E('p','已打卡 '+completed.length+' / 10 天'));
+  zone.append(panel,E('h3','首轮主题与打卡记录'));
+  const grid=E('ol');grid.className='xig-list';
+  xigRecords.forEach(([title],i)=>{
+    const id='day-'+(i+1), done=completed.includes(id), future=i>current;
+    const row=E('li'), main=E('div');
+    main.append(E('strong',title),E('p',xigDate(i)));
+    const a=E('div');
+    if(future) a.append(E('span','未到日期'));
+    else if(state.can_save) a.append(B(done?'已打卡 · 撤销':'背完打卡',()=>change(p=>toggleCompletion(p,'xigai_practiced',id))));
+    else a.append(E('span',done?'已打卡':'未打卡'));
+    row.append(main,a);grid.append(row);
+  });
+  const note=E('p','七个示例主题，另有三轮复背。请以任课老师的范围为准，自行补充。');note.className='meta';
+  zone.append(grid,note);
+}
+
+function finRender(zone){
+ const done=state.preferences.fineng_checks||[];
+ const hero=E('article');hero.className='xig-practice';
+ hero.append(E('h3','六次复习 · 四个单元'),E('p','示例词汇重点（15 + 15 + 30 + 18）；其他词汇、阅读及开放题按自己的教材补充。'),E('p','已勾选 '+done.length+' / 24 项 · 本浏览器保存'));
+ hero.append(E('p','开放题：Define → Example → Connect。练习 90–100 词，考试以试卷要求为准。'));
+ zone.append(hero);
+ const list=E('div');list.className='fineng-list';
+ finRows.forEach(([title,topics,questions],i)=>{
+   const card=E('article');card.className='fineng-day';
+   card.append(E('p',finDate(i)+' · '+(finDayDone(state.preferences,i)?'已完成':'待完成')),E('h3',title),E('p',topics),E('p',questions));
+   finChecks.forEach((check,j)=>{
+     const id='fin-'+i+'-'+j,label=E('label'),input=E('input');
+     input.type='checkbox';input.checked=done.includes(id);input.disabled=!state.can_save;
+     input.onchange=async()=>{if(!await change(p=>toggleCompletion(p,'fineng_checks',id)))input.checked=done.includes(id)};
+     label.append(input,E('span',check));card.append(label);
+   });
+   list.append(card);
+ });
+ zone.append(list);
+}
+
+function transRender(zone){
+ const done=state.preferences.trans_checks||[];
+ const hero=E('article');hero.className='xig-practice';
+ hero.append(E('h3','六次复习 · 笔译概念和实践'),E('p','示例第 2–10 单元概念；建议自编 10 道选择题；英汉互译各一篇，请自备练习材料。'),E('p','已勾选 '+done.length+' / 24 项 · 本浏览器保存'));
+ hero.append(E('p','翻译训练：分句读懂 → 独立首译 → 逐句批改 → 隔天闭卷重译。选择题：先分清概念层次，再根据译例识别技巧；使用自己的教材或练习材料。'));
+ zone.append(hero);
+ const list=E('div');list.className='fineng-list';
+ transRows.forEach(([title,topics,questions],i)=>{
+   const card=E('article');card.className='fineng-day';
+   card.append(E('p',transDate(i)+' · '+(transDayDone(state.preferences,i)?'已完成':'待完成')),E('h3',title),E('p',topics),E('p',questions));
+   transChecks.forEach((check,j)=>{
+     const id='trans-'+i+'-'+j,label=E('label'),input=E('input');
+     input.type='checkbox';input.checked=done.includes(id);input.disabled=!state.can_save;
+     input.onchange=async()=>{if(!await change(p=>toggleCompletion(p,'trans_checks',id)))input.checked=done.includes(id)};
+     label.append(input,E('span',check));card.append(label);
+   });
+   list.append(card);
+ });
+ zone.append(list,E('p','机动日：仅复测错题、两篇练习漏译点和易混术语，不开新课。'));
+}

@@ -1,3 +1,4 @@
+import {xigRecords,xigDate,finRows,finDate,finDayDone,transRows,transDate,transDayDone} from './study-plan.js';
 const lessonSlots=['07:30','12:30','20:30'];
 
 function canShowTodo(preferences,module){
@@ -22,6 +23,20 @@ function dailyTodos(records,preferences,include){
     for(const issue of records.edge||[]){
       if(include(issue.date))results.push(makeTodo(issue,'edge','EdgeLab',preferences));
     }
+  }
+  if(canShowTodo(preferences,'xigai')){
+    xigRecords.forEach(([topic],i)=>{
+      const date=xigDate(i);
+      if(!include(date))return;
+      const id='day-'+(i+1);
+      results.push({item:{id,title:'习概背诵 · '+topic},label:'习概',field:'xigai_practiced',id,date,done:(preferences.xigai_practiced||[]).includes(id)});
+    });
+  }
+  if(canShowTodo(preferences,'fineng')){
+    finRows.forEach(([title],i)=>{const date=finDate(i);if(!include(date))return;const id='fin-day-'+i;results.push({item:{id,title:'金融英语 · '+title+'（四项全部完成）'},label:'金融英语',field:'fineng_day',id,date,done:finDayDone(preferences,i)});});
+  }
+  if(canShowTodo(preferences,'trans')){
+    transRows.forEach(([title],i)=>{const date=transDate(i);if(!include(date))return;const id='trans-day-'+i;results.push({item:{id,title:'笔译 · '+title+'（四项全部完成）'},label:'笔译',field:'trans_day',id,date,done:transDayDone(preferences,i)});});
   }
   return results;
 }

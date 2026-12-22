@@ -549,3 +549,30 @@ button.primary:hover { background: #345345; color: white; }
 .article-scroll pre { background:#eee9de; padding:.8rem; overflow:auto; border-radius:.45rem; font-size:.85rem; }
 
 #name-form{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}#profile-name,#github-name{min-width:0;width:12rem;max-width:100%;font:inherit;padding:.5em}
+
+.xig-practice { background:#eef4f9; border:1px solid #c5d9e8; border-radius:.9rem; padding:clamp(1rem,3vw,1.6rem); margin:.4rem 0 1.4rem; color:#1c3548; scroll-margin-top:1rem; }
+.xig-practice h3 { font-size:clamp(1.2rem,3vw,1.5rem); margin:.35rem 0; }
+.xig-practice button { margin:.3rem .45rem .3rem 0; }
+.xig-list { display:grid; gap:.55rem; max-width:65rem; }
+.xig-list details { border:1px solid var(--line); border-radius:.65rem; padding:.75rem 1rem; }
+.xig-list summary { font-weight:650; cursor:pointer; }
+#xig-answer { border-top:1px solid #c5d9e8; padding-top:.7rem; }
+.xig-list { list-style:none; padding:0; }
+.xig-list li { display:flex; gap:.7rem; flex-wrap:wrap; align-items:center; justify-content:space-between; border:1px solid var(--line); border-radius:.65rem; padding:.7rem .85rem; }
+.xig-list li p { margin:.2rem 0 0; font-size:.9rem; color:var(--muted); }
+
+.fineng-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:.75rem; }
+.fineng-day { border:1px solid var(--line);border-radius:.75rem;padding:1rem; min-width:0; }
+.fineng-day h3 { margin:.4rem 0;color:var(--forest); }
+.fineng-day p { margin:.45rem 0; }
+.fineng-day label { display:flex;align-items:flex-start;gap:.6rem;padding:.4rem 0; cursor:pointer; }
+.fineng-day input { flex:none; margin-top:.2rem; }
+nav { flex-wrap:wrap; }
+
+/* More modules must wrap rather than overflow on narrow screens. */
+nav { flex-wrap: wrap; min-width: 0; }
+.masthead-inner { grid-template-columns: auto minmax(0,1fr) auto; }
+@media (max-width: 700px) {
+  .masthead-inner { grid-template-columns: minmax(0,1fr) auto; }
+  nav { width: 100%; }
+}
